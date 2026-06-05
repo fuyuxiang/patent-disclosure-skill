@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640">
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+    <polygon points="0 0, 10 3.5, 0 7" fill="#000000"/>
+  </marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<!-- Module 1 -->
+<rect x="80" y="100" width="160" height="60" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="160" y="135" text-anchor="middle" font-family="SimSun, 'Songti SC', serif" font-size="10" fill="#000000">模块A</text>
+<text x="245" y="112" font-family="SimSun, 'Songti SC', serif" font-size="12" fill="#000000">101</text>
+<!-- Module 2 -->
+<rect x="400" y="100" width="160" height="60" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="480" y="135" text-anchor="middle" font-family="SimSun, 'Songti SC', serif" font-size="10" fill="#000000">模块B</text>
+<text x="565" y="112" font-family="SimSun, 'Songti SC', serif" font-size="12" fill="#000000">102</text>
+<!-- Module 3 -->
+<rect x="720" y="100" width="160" height="60" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="800" y="135" text-anchor="middle" font-family="SimSun, 'Songti SC', serif" font-size="10" fill="#000000">模块C</text>
+<text x="885" y="112" font-family="SimSun, 'Songti SC', serif" font-size="12" fill="#000000">103</text>
+<!-- Arrows -->
+<line x1="240" y1="130" x2="400" y2="130" stroke="#000000" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+<line x1="560" y1="130" x2="720" y2="130" stroke="#000000" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+<!-- Group box -->
+<rect x="60" y="70" width="840" height="120" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="80" y="60" font-family="SimSun, 'Songti SC', serif" font-size="11" fill="#000000">系统架构</text>
+</svg>
