@@ -7,7 +7,7 @@ Usage:
 
 Types: architecture, flowchart, data-flow
 Data JSON format:
-  architecture: {"title": "...", "nodes": [{"id": "101", "label": "..."}], "edges": [{"from": "101", "to": "102", "label": "..."}], "groups": [{"label": "...", "nodes": ["101","102"]}]}
+  architecture and data-flow: {"title": "...", "nodes": [{"id": "101", "label": "..."}], "edges": [{"from": "101", "to": "102", "label": "..."}]}
   flowchart: {"title": "...", "steps": [{"id": "S101", "label": "...", "type": "process|decision|start|end"}], "edges": [{"from": "S101", "to": "S102", "label": "..."}]}
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 from xml.sax.saxutils import escape
 
 STYLE = {
@@ -55,7 +55,7 @@ class Edge:
     label: str = ""
 
 
-def layout_architecture(nodes: List[Node], groups: List[dict]) -> None:
+def layout_architecture(nodes: List[Node]) -> None:
     """Simple grid layout for architecture diagrams."""
     cols = min(4, len(nodes))
     for i, node in enumerate(nodes):
@@ -65,7 +65,7 @@ def layout_architecture(nodes: List[Node], groups: List[dict]) -> None:
         node.y = 100 + row * (STYLE["node_height"] + STYLE["v_gap"])
 
 
-def layout_flowchart(nodes: List[Node], edges: List[Edge]) -> None:
+def layout_flowchart(nodes: List[Node]) -> None:
     """Top-to-bottom sequential layout for flowcharts."""
     for i, node in enumerate(nodes):
         node.x = (STYLE["viewbox_w"] - STYLE["node_width"]) / 2
@@ -161,14 +161,10 @@ def render_edge_svg(edge: Edge, nodes_map: Dict[str, Node]) -> str:
 def render_svg(diagram_type: str, data: dict) -> str:
     """Main render function."""
     nodes: List[Node] = []
-    edges: List[Edge] = []
-
-    if diagram_type == "architecture":
+    if diagram_type in ("architecture", "data-flow"):
         for n in data.get("nodes", []):
             nodes.append(Node(id=n["id"], label=n["label"]))
-        for e in data.get("edges", []):
-            edges.append(Edge(from_id=e["from"], to_id=e["to"], label=e.get("label", "")))
-        layout_architecture(nodes, data.get("groups", []))
+        layout_architecture(nodes)
     elif diagram_type == "flowchart":
         for s in data.get("steps", []):
             shape = "rect"
@@ -177,22 +173,22 @@ def render_svg(diagram_type: str, data: dict) -> str:
             elif s.get("type") in ("start", "end"):
                 shape = "rounded"
             nodes.append(Node(id=s["id"], label=s["label"], shape=shape))
-        for e in data.get("edges", []):
-            edges.append(Edge(from_id=e["from"], to_id=e["to"], label=e.get("label", "")))
-        layout_flowchart(nodes, edges)
+        layout_flowchart(nodes)
     else:
-        # data-flow uses same layout as architecture
-        for n in data.get("nodes", []):
-            nodes.append(Node(id=n["id"], label=n["label"]))
-        for e in data.get("edges", []):
-            edges.append(Edge(from_id=e["from"], to_id=e["to"], label=e.get("label", "")))
-        layout_architecture(nodes, [])
+        raise ValueError(f"Unknown diagram type: {diagram_type}")
+
+    edges = [
+        Edge(from_id=edge["from"], to_id=edge["to"], label=edge.get("label", ""))
+        for edge in data.get("edges", [])
+    ]
 
     # adjust viewbox height
     max_y = max((n.y + n.height for n in nodes), default=400) + 80
     vb_h = max(STYLE["viewbox_h"], int(max_y))
 
     nodes_map = {n.id: n for n in nodes}
+    if len(nodes_map) != len(nodes):
+        raise ValueError("Diagram contains duplicate node IDs")
 
     svg_parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" '
@@ -220,8 +216,9 @@ def render_svg(diagram_type: str, data: dict) -> str:
 
     # edges first (behind nodes)
     for edge in edges:
-        if edge.from_id in nodes_map and edge.to_id in nodes_map:
-            svg_parts.append(render_edge_svg(edge, nodes_map))
+        if edge.from_id not in nodes_map or edge.to_id not in nodes_map:
+            raise ValueError(f"Edge references an unknown node: {edge.from_id} -> {edge.to_id}")
+        svg_parts.append(render_edge_svg(edge, nodes_map))
 
     # nodes
     for node in nodes:
@@ -241,8 +238,13 @@ def main():
     output_path = sys.argv[2]
     data_json = sys.argv[3] if len(sys.argv) > 3 else "{}"
 
-    data = json.loads(data_json)
-    svg_content = render_svg(diagram_type, data)
+    try:
+        data = json.loads(data_json)
+        if not isinstance(data, dict):
+            raise ValueError("Diagram data must be a JSON object")
+        svg_content = render_svg(diagram_type, data)
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        sys.exit(f"ERROR: {exc}")
 
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(svg_content)

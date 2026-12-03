@@ -32,6 +32,21 @@ class ScriptTests(unittest.TestCase):
                     result = self.run_script("validate-svg.py", path, env=env)
                     self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
 
+    def test_invalid_diagram_does_not_write_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "drawing.svg"
+            for kind, data, error in [
+                ("typo", "{}", "Unknown diagram type"),
+                ("architecture", '{"edges":[{"from":"101","to":"999"}]}', "unknown node"),
+                ("data-flow", '{"nodes":[{"id":"101","label":"A"},{"id":"101","label":"B"}]}',
+                 "duplicate node IDs"),
+            ]:
+                with self.subTest(kind=kind):
+                    result = self.run_script("generate-patent-diagram.py", kind, path, data)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                    self.assertFalse(path.exists())
+
     @unittest.skipUnless(find_spec("docx"), "requires python-docx")
     def test_missing_drawing_fails_without_saving(self):
         with tempfile.TemporaryDirectory() as directory:

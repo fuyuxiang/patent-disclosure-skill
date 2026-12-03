@@ -131,7 +131,7 @@ python3 scripts/generate-patent-diagram.py architecture output.svg '{
 Diagram specifications:
 - Pure black-and-white lines, no grayscale/color/shadows
 - Three-digit reference numerals (101, 102, 103...)
-- Leader lines do not cross or pass through other components
+- Review generated leader lines and adjust any that cross or pass through other components
 - Supported types: `architecture`, `flowchart`, `data-flow`
 
 Run `python3 scripts/validate-svg.py output.svg` to check the drawing. The validator tries rendering when `rsvg-convert` is available and checks XML syntax and the SVG root otherwise.

@@ -129,7 +129,7 @@ python3 scripts/generate-patent-diagram.py architecture output.svg '{
 附图规格：
 - 纯黑白线条，无灰度/彩色/阴影
 - 三位数字标记（101、102、103...）
-- 引线不交叉、不穿过其他部件
+- 生成后复核引线，必要时手工调整交叉或穿过部件的连线
 - 支持类型：`architecture`（架构图）、`flowchart`（流程图）、`data-flow`（数据流图）
 
 运行 `python3 scripts/validate-svg.py output.svg` 检查生成结果。有 `rsvg-convert` 时会试渲染，否则只检查 XML 格式和 SVG 根元素。
