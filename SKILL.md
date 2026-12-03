@@ -173,7 +173,7 @@ python3 scripts/generate-patent-diagram.py <type> diagrams/figure-<N>.svg '<json
 
 需要导出为 Word 文档吗？（会按 A4、宋体小四、1.5倍行距格式排版）"
 
-如果用户需要 docx：
+导出前确认安装了 `python-docx`。包含 SVG 附图时，还需在 PATH 中提供 `rsvg-convert`（librsvg）。在 Markdown 中以独立段落使用 `![图1](diagrams/figure-1.svg)` 引用附图。
 ```bash
 python3 scripts/export-docx.py output/patent-disclosure-{title}.md
 ```

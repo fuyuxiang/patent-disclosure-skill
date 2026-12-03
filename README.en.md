@@ -27,14 +27,14 @@ Generate complete patent disclosure documents compliant with the China National 
 
 - Any AI coding tool that supports loading Skills (e.g., Claude Code, Cursor, Windsurf, Cline, etc.)
 - Python 3.8+ (for diagram generation and Word export)
-- `pip install python-docx` (Word export only)
+- Install `python3 -m pip install python-docx` for Word export. Word export with SVG drawings also requires `rsvg-convert` (librsvg) on PATH.
 
 ### Installation
 
 Clone this repository:
 
 ```bash
-git clone https://github.com/your-org/patent-disclosure-skill.git
+git clone https://github.com/fuyuxiang/patent-disclosure-skill.git
 ```
 
 Import `SKILL.md` as a skill in your AI tool. The exact method depends on your tool:
@@ -133,6 +133,10 @@ Diagram specifications:
 - Three-digit reference numerals (101, 102, 103...)
 - Leader lines do not cross or pass through other components
 - Supported types: `architecture`, `flowchart`, `data-flow`
+
+Run `python3 scripts/validate-svg.py output.svg` to check the drawing. The validator tries rendering when `rsvg-convert` is available and checks XML syntax and the SVG root otherwise.
+
+Reference drawings in standalone Markdown paragraphs, for example `![Fig. 1](diagrams/figure-1.svg)`. Run `python3 scripts/export-docx.py output/disclosure.md` to export to Word. Drawing paths are relative to the Markdown file, and SVG drawings are converted to PNG before embedding.
 
 ## Output Example
 

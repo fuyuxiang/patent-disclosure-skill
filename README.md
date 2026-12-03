@@ -27,14 +27,14 @@
 
 - 任何支持加载 Skill 的 AI 编程工具（如 Claude Code、Cursor、Windsurf、Cline 等）
 - Python 3.8+（附图生成和 Word 导出）
-- `pip install python-docx`（仅 Word 导出需要）
+- Word 导出需安装 `python3 -m pip install python-docx`。导出含 SVG 附图的 Word 文档还需要 PATH 中的 `rsvg-convert`（librsvg）。
 
 ### 安装
 
 将本仓库克隆到本地：
 
 ```bash
-git clone https://github.com/your-org/patent-disclosure-skill.git
+git clone https://github.com/fuyuxiang/patent-disclosure-skill.git
 ```
 
 将 `SKILL.md` 作为 skill 导入你的 AI 工具即可使用。具体导入方式取决于你使用的工具：
@@ -131,6 +131,10 @@ python3 scripts/generate-patent-diagram.py architecture output.svg '{
 - 三位数字标记（101、102、103...）
 - 引线不交叉、不穿过其他部件
 - 支持类型：`architecture`（架构图）、`flowchart`（流程图）、`data-flow`（数据流图）
+
+运行 `python3 scripts/validate-svg.py output.svg` 检查生成结果。有 `rsvg-convert` 时会试渲染，否则只检查 XML 格式和 SVG 根元素。
+
+在 Markdown 中用独立段落引用附图，例如 `![图1](diagrams/figure-1.svg)`。运行 `python3 scripts/export-docx.py output/disclosure.md` 导出 Word。路径相对于 Markdown 文件，SVG 会先转为 PNG 后嵌入。
 
 ## 输出示例
 

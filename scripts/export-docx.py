@@ -10,9 +10,10 @@ Requires: pip install python-docx
 
 from __future__ import annotations
 
-import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -52,7 +53,7 @@ def parse_markdown_sections(md_text: str) -> list:
     return sections
 
 
-def create_docx(sections: list, output_path: str, diagrams_dir: str = "") -> None:
+def create_docx(sections: list, output_path: str, source_dir: Path) -> None:
     """Create formatted Word document from parsed sections."""
     doc = Document()
 
@@ -82,15 +83,31 @@ def create_docx(sections: list, output_path: str, diagrams_dir: str = "") -> Non
                 continue
 
             # Handle image references: ![alt](path)
-            img_match = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", para_text)
+            img_match = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", para_text)
             if img_match:
-                img_path = img_match.group(2)
-                if diagrams_dir and not os.path.isabs(img_path):
-                    img_path = os.path.join(diagrams_dir, img_path)
-                if os.path.exists(img_path):
-                    doc.add_picture(img_path, width=Inches(5))
-                    caption = doc.add_paragraph(img_match.group(1))
-                    caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                reference = Path(img_match.group(2))
+                img_path = source_dir / reference
+                if not img_path.is_file() and not reference.is_absolute():
+                    img_path = source_dir / "diagrams" / reference
+                if not img_path.is_file():
+                    raise ValueError(f"Drawing file not found: {reference}")
+                if img_path.suffix.lower() == ".svg":
+                    with tempfile.TemporaryDirectory() as tmp:
+                        png_path = Path(tmp) / "drawing.png"
+                        try:
+                            subprocess.run(
+                                ["rsvg-convert", "--zoom", "2", "-o", str(png_path), "--", str(img_path)],
+                                check=True,
+                            )
+                        except FileNotFoundError as exc:
+                            raise ValueError("Install rsvg-convert (librsvg) to export SVG drawings") from exc
+                        except subprocess.CalledProcessError as exc:
+                            raise ValueError(f"Could not render SVG drawing: {img_path}") from exc
+                        doc.add_picture(str(png_path), width=Inches(5))
+                else:
+                    doc.add_picture(str(img_path), width=Inches(5))
+                caption = doc.add_paragraph(img_match.group(1))
+                caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 continue
 
             paragraph = doc.add_paragraph()
@@ -109,15 +126,19 @@ def main():
         print("Usage: export-docx.py <input.md> [output.docx]")
         sys.exit(1)
 
-    input_path = sys.argv[1]
-    output_path = sys.argv[2] if len(sys.argv) > 2 else input_path.replace(".md", ".docx")
+    input_path = Path(sys.argv[1])
+    output_path = Path(sys.argv[2]) if len(sys.argv) > 2 else input_path.with_suffix(".docx")
+    if input_path.resolve() == output_path.resolve():
+        sys.exit("ERROR: input and output must be different files")
 
     with open(input_path, "r", encoding="utf-8") as f:
         md_text = f.read()
 
-    diagrams_dir = str(Path(input_path).parent / "diagrams")
     sections = parse_markdown_sections(md_text)
-    create_docx(sections, output_path, diagrams_dir)
+    try:
+        create_docx(sections, str(output_path), input_path.parent)
+    except (OSError, ValueError) as exc:
+        sys.exit(f"ERROR: {exc}")
 
 
 if __name__ == "__main__":

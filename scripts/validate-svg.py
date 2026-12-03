@@ -6,9 +6,10 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Optional
 
 
-def validate_with_rsvg(svg_path: str) -> bool | None:
+def validate_with_rsvg(svg_path: str) -> Optional[bool]:
     try:
         with tempfile.NamedTemporaryFile(suffix=".png", delete=True) as tmp:
             subprocess.run(
@@ -25,8 +26,8 @@ def validate_with_rsvg(svg_path: str) -> bool | None:
 
 def validate_with_xml_parser(svg_path: str) -> bool:
     try:
-        ET.parse(svg_path)
-        return True
+        root = ET.parse(svg_path).getroot()
+        return root.tag == "{http://www.w3.org/2000/svg}svg"
     except ET.ParseError:
         return False
 
@@ -50,10 +51,10 @@ def main():
         sys.exit(1)
 
     if validate_with_xml_parser(str(svg_file)):
-        print(f"PASS: {svg_file} is well-formed XML")
+        print(f"PASS: {svg_file} is well-formed SVG XML (rendering not checked)")
         sys.exit(0)
     else:
-        print(f"FAIL: {svg_file} has XML errors")
+        print(f"FAIL: {svg_file} is not well-formed SVG XML")
         sys.exit(1)
 
 
